@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "FinanzX — Finanzas del hogar",
+  "short_name": "FinanzX",
+  "description": "Organizá los gastos, pagos y compromisos de tu hogar.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f8f5",
+  "theme_color": "#165c43",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

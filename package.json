@@ -1,0 +1,26 @@
+{
+  "name": "finanzx",
+  "version": "1.0.0",
+  "description": "FinanzX — App de finanzas del hogar para organizar gastos, ingresos y compromisos compartidos.",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node server.js"
+  },
+  "keywords": [
+    "finanzas",
+    "hogar",
+    "presupuesto",
+    "gastos",
+    "pwa"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.0"
+  }
+}
