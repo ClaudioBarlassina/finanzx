@@ -41,5 +41,14 @@ async function getStoreState() {
 const handler = createRequestHandler({ getStoreState });
 
 module.exports = async function apiHandler(req, res) {
-  return handler(req, res);
+  try {
+    return await handler(req, res);
+  } catch (error) {
+    console.error('API handler error:', error && (error.stack || error.message || error));
+    if (!res.headersSent) {
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify({ error: 'Error interno en la función API.', detail: String((error && error.message) || error) }));
+    }
+  }
 };
