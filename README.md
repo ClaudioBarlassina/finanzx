@@ -61,7 +61,7 @@ npm test
 - `server.js` — servidor HTTP y API.
 - `db.js` — conexión a MongoDB e índices/consultas.
 - `auth.js` — hash de contraseñas, sesiones y códigos de invitación.
-- `app.js`, `index.html`, `styles.css` — frontend.
+- `client.js`, `index.html`, `styles.css` — frontend.
 - `sw.js`, `manifest.webmanifest` — PWA/offline.
 - `tests/` — tests con el runner nativo de Node.
 

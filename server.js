@@ -11,7 +11,7 @@ const STATIC_ALLOWLIST = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
   ["/styles.css", "styles.css"],
-  ["/app.js", "app.js"],
+  ["/client.js", "client.js"],
   ["/sw.js", "sw.js"],
   ["/manifest.webmanifest", "manifest.webmanifest"],
   ["/icon.svg", "icon.svg"]
