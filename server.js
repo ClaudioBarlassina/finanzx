@@ -39,6 +39,19 @@ function sendJson(response, statusCode, payload, extraHeaders = {}) {
 
 function readJsonBody(request) {
   return new Promise((resolve, reject) => {
+    if (request.body && typeof request.body === "object" && !Buffer.isBuffer(request.body)) {
+      resolve(request.body);
+      return;
+    }
+    if (typeof request.body === "string") {
+      try {
+        resolve(request.body ? JSON.parse(request.body) : {});
+      } catch {
+        reject(Object.assign(new Error("JSON inválido."), { statusCode: 400 }));
+      }
+      return;
+    }
+
     let bytes = 0;
     const chunks = [];
     request.on("data", (chunk) => {
