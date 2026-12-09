@@ -34,8 +34,17 @@ async function ensureIndexes(db) {
       { unique: true }
     ),
     db.collection("movements").createIndex({ householdId: 1, date: -1 }),
-    db.collection("movements").createIndex({ householdId: 1, id: 1 }, { unique: true })
+    db.collection("movements").createIndex({ householdId: 1, id: 1 }, { unique: true }),
+    db.collection("movements").createIndex({ householdId: 1, commitmentId: 1, commitmentMonth: 1 })
   ]);
+}
+
+function todayDateString(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function commitmentMovementId(commitmentId, month) {
+  return `commit:${commitmentId}:${month}`;
 }
 
 function createStore(db) {
@@ -147,20 +156,32 @@ function createStore(db) {
     async deleteCommitment(householdId, id) {
       const result = await commitments.deleteOne({ householdId, id });
       if (result.deletedCount > 0) {
-        await payments.deleteMany({ householdId, commitmentId: id });
+        await Promise.all([
+          payments.deleteMany({ householdId, commitmentId: id }),
+          movements.deleteMany({ householdId, source: "commitment", commitmentId: id })
+        ]);
         return true;
       }
       return false;
     },
 
-    async togglePayment(householdId, commitmentId, month, userId) {
-      const commitment = await commitments.findOne({ householdId, id: commitmentId }, { projection: { _id: 1 } });
+    async togglePayment(householdId, commitmentId, month, userId, paidDate) {
+      const commitment = await commitments.findOne(
+        { householdId, id: commitmentId },
+        { projection: { _id: 0, id: 1, title: 1, amount: 1 } }
+      );
       if (!commitment) return null;
+
+      const key = `${commitmentId}:${month}`;
+      const movementId = commitmentMovementId(commitmentId, month);
       const existing = await payments.findOne({ householdId, commitmentId, month });
+
       if (existing) {
         await payments.deleteOne({ _id: existing._id });
-        return { paid: false, key: `${commitmentId}:${month}` };
+        await movements.deleteOne({ householdId, id: movementId });
+        return { paid: false, key };
       }
+
       await payments.insertOne({
         householdId,
         commitmentId,
@@ -168,7 +189,32 @@ function createStore(db) {
         paidBy: userId,
         paidAt: new Date()
       });
-      return { paid: true, key: `${commitmentId}:${month}` };
+
+      const now = new Date();
+      await movements.updateOne(
+        { householdId, id: movementId },
+        {
+          $set: {
+            title: commitment.title,
+            amount: commitment.amount,
+            type: "expense",
+            category: "Compromisos",
+            date: typeof paidDate === "string" ? paidDate : todayDateString(),
+            source: "commitment",
+            commitmentId,
+            commitmentMonth: month,
+            updatedAt: now
+          },
+          $setOnInsert: {
+            householdId,
+            id: movementId,
+            createdBy: userId,
+            createdAt: now
+          }
+        },
+        { upsert: true }
+      );
+      return { paid: true, key };
     },
 
     async createMovement(householdId, doc) {

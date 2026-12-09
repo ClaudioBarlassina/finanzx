@@ -456,6 +456,28 @@ function monthFromDate(date) {
   return date.slice(0, 7);
 }
 
+function dateInputValue(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function commitmentMovementId(commitmentId, month) {
+  return `commit:${commitmentId}:${month}`;
+}
+
+function buildCommitmentMovement(commitment, month, date) {
+  return {
+    id: commitmentMovementId(commitment.id, month),
+    title: commitment.title,
+    amount: commitment.amount,
+    type: "expense",
+    category: "Compromisos",
+    date,
+    source: "commitment",
+    commitmentId: commitment.id,
+    commitmentMonth: month
+  };
+}
+
 function paymentsForMonth(month) {
   return data.commitments
     .filter((commitment) => {
@@ -696,7 +718,7 @@ async function sendMutationToServer(type, payload) {
     case "commitment:toggle":
       return apiFetch(`/api/commitments/${encodeURIComponent(payload.id)}/toggle-paid`, {
         method: "POST",
-        body: JSON.stringify({ month: payload.month })
+        body: JSON.stringify({ month: payload.month, date: payload.date })
       });
     case "movement:create":
       return apiFetch("/api/movements", { method: "POST", body: JSON.stringify(payload) });
@@ -910,8 +932,22 @@ async function bootstrapCloud() {
 
 async function togglePayment(id) {
   const key = `${id}:${selectedMonth}`;
-  data.paid = data.paid.includes(key) ? data.paid.filter((item) => item !== key) : [...data.paid, key];
-  const res = await persistChange("commitment:toggle", { id, month: selectedMonth });
+  const wasPaid = data.paid.includes(key);
+  const paidDate = dateInputValue();
+  const movementId = commitmentMovementId(id, selectedMonth);
+
+  if (wasPaid) {
+    data.paid = data.paid.filter((item) => item !== key);
+    data.movements = data.movements.filter((item) => item.id !== movementId);
+  } else {
+    const commitment = data.commitments.find((item) => item.id === id);
+    if (!commitment) return;
+    data.paid = [...data.paid, key];
+    data.movements = data.movements.filter((item) => item.id !== movementId);
+    data.movements.push(buildCommitmentMovement(commitment, selectedMonth, paidDate));
+  }
+
+  const res = await persistChange("commitment:toggle", { id, month: selectedMonth, date: paidDate });
   if (res.queued) {
     showToast("Guardado sin internet. Se sincronizará al volver la conexión.");
   }
@@ -1069,6 +1105,14 @@ document.querySelector("#movement-form").addEventListener("submit", async (event
     category: String(values.get("category")),
     date: String(values.get("date"))
   };
+  if (existingId) {
+    const previous = data.movements.find((item) => item.id === existingId);
+    if (previous && previous.source === "commitment") {
+      movement.source = previous.source;
+      movement.commitmentId = previous.commitmentId;
+      movement.commitmentMonth = previous.commitmentMonth;
+    }
+  }
   if (!movement.title || movement.amount <= 0 || !movement.date) {
     showToast("Revisá los datos del movimiento.");
     return;

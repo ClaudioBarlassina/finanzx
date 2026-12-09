@@ -92,17 +92,38 @@ function createMemoryStore() {
           payments.splice(i, 1);
         }
       }
+      for (let i = movements.length - 1; i >= 0; i -= 1) {
+        if (movements[i].householdId === householdId && movements[i].source === "commitment" && movements[i].commitmentId === id) {
+          movements.splice(i, 1);
+        }
+      }
       return true;
     },
-    async togglePayment(householdId, commitmentId, month, userId) {
-      const exists = commitments.find((c) => c.householdId === householdId && c.id === commitmentId);
-      if (!exists) return null;
+    async togglePayment(householdId, commitmentId, month, userId, paidDate) {
+      const commitment = commitments.find((c) => c.householdId === householdId && c.id === commitmentId);
+      if (!commitment) return null;
+      const movementId = `commit:${commitmentId}:${month}`;
       const idx = payments.findIndex((p) => p.householdId === householdId && p.commitmentId === commitmentId && p.month === month);
       if (idx !== -1) {
         payments.splice(idx, 1);
+        const movementIdx = movements.findIndex((m) => m.householdId === householdId && m.id === movementId);
+        if (movementIdx !== -1) movements.splice(movementIdx, 1);
         return { paid: false, key: `${commitmentId}:${month}` };
       }
       payments.push({ householdId, commitmentId, month, paidBy: userId, paidAt: new Date() });
+      movements.push({
+        id: movementId,
+        householdId,
+        title: commitment.title,
+        amount: commitment.amount,
+        type: "expense",
+        category: "Compromisos",
+        date: paidDate || new Date().toISOString().slice(0, 10),
+        source: "commitment",
+        commitmentId,
+        commitmentMonth: month,
+        createdBy: userId
+      });
       return { paid: true, key: `${commitmentId}:${month}` };
     },
     async createMovement(householdId, doc) {

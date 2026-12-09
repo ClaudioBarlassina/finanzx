@@ -120,10 +120,17 @@ function sanitizeMovementInput(body, { allowMissingId = true } = {}) {
   }
 
   const rawId = typeof body.id === "string" ? body.id.trim() : "";
-  const id = rawId && rawId.length <= 80 ? rawId : (allowMissingId ? crypto.randomUUID() : "");
+  const id = rawId && rawId.length <= 120 ? rawId : (allowMissingId ? crypto.randomUUID() : "");
   if (!id) return null;
 
-  return { id, title, amount, type, category, date };
+  const doc = { id, title, amount, type, category, date };
+  const commitmentId = typeof body.commitmentId === "string" ? body.commitmentId.trim() : "";
+  if (body.source === "commitment" && commitmentId && commitmentId.length <= 80 && isValidMonth(body.commitmentMonth)) {
+    doc.source = "commitment";
+    doc.commitmentId = commitmentId;
+    doc.commitmentMonth = body.commitmentMonth;
+  }
+  return doc;
 }
 
 function isRequestSecure(request) {
@@ -412,7 +419,12 @@ function createRequestHandler({ getStoreState }) {
           sendJson(response, 400, { error: "Mes inválido." });
           return;
         }
-        const result = await store.togglePayment(householdId, toggleMatch[1], body.month, user.id);
+        const rawDate = body.date === undefined || body.date === null ? "" : String(body.date).trim();
+        if (rawDate && !isValidDate(rawDate)) {
+          sendJson(response, 400, { error: "Fecha inválida." });
+          return;
+        }
+        const result = await store.togglePayment(householdId, toggleMatch[1], body.month, user.id, rawDate || undefined);
         if (!result) {
           sendJson(response, 404, { error: "Compromiso no encontrado." });
           return;
