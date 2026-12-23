@@ -208,7 +208,7 @@ test("static file allowlist exposes public assets and blocks backend/env files",
     assert.doesNotMatch(html, /Usar sin cuenta en este dispositivo|continue-local-button/);
     assert.match(html, /Para crear una cuenta o iniciar sesi/i);
     assert.match(html, /Despu/i);
-    assert.match(html, /Tus datos se guardan en tu base de datos MongoDB configurada para FinanzX/);
+    assert.doesNotMatch(html, /Tus datos se guardan en tu base de datos MongoDB configurada para FinanzX/);
     assert.doesNotMatch(html, /MongoDB en memoria|se borran cuando se detiene/i);
     assert.doesNotMatch(html, /en la nube/i);
     assert.equal((html.match(/data-theme-toggle/g) || []).length, 2);
